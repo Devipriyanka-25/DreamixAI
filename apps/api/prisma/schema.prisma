@@ -1,0 +1,187 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String    @id @default(cuid())
+  email                   String    @unique
+  password                String    // Hashed password
+  name                    String
+  role                    UserRole  @default(user)
+  emailVerified           Boolean   @default(false)
+  credits                 Int       @default(0)
+  totalCreditsPurchased   Int       @default(0)
+  subscriptionPlan        String    @default("free")
+  subscriptionStatus      String    @default("active")
+  subscriptionRenewedAt   DateTime?
+  avatarUrl               String?
+
+  // Relations
+  projects                Project[]
+  generations             Generation[]
+  creditTransactions      Credit[]
+  billingTransactions     BillingTransaction[]
+  auditLogs               AuditLog[]
+
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  deletedAt               DateTime?
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  user
+  admin
+  moderator
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  
+  // Relations
+  generations Generation[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Generation {
+  id                String              @id @default(cuid())
+  projectId         String
+  project           Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  prompt            String
+  imageUrl          String?
+  stylePreset       String              // cinematic, cartoon, realistic, abstract
+  duration          String              // 15s, 30s, 60s
+  aspectRatio       String              // 16:9, 9:16, 1:1
+  resolution        String              // 720p, 1080p
+  
+  status            GenerationStatus    @default(pending)
+  creditsCost       Int
+  outputVideoUrl    String?
+  errorMessage      String?
+  
+  retryCount        Int                 @default(0)
+  maxRetries        Int                 @default(3)
+  provider          String?
+  providerJobId     String?
+  
+  startedAt         DateTime?
+  completedAt       DateTime?
+  
+  // Relations
+  creditTransaction Credit?
+  moderationLog     ModerationLog?
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([projectId])
+}
+
+enum GenerationStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+model Credit {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  amount                Int
+  type                  String    // purchase, generation, refund, bonus
+  relatedGenerationId   String?
+  generation            Generation? @relation(fields: [relatedGenerationId], references: [id], onDelete: SetNull)
+  description           String?
+
+  createdAt             DateTime  @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model BillingTransaction {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  stripePaymentId     String    @unique
+  amountCents         Int
+  creditsGranted      Int
+  status              String    // pending, completed, failed, refunded
+  paymentMethod       String?
+  
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id                  String    @id @default(cuid())
+  userId              String?
+  user                User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  action              String    // e.g., "generation_started", "user_banned"
+  resourceType        String    // e.g., "generation", "user"
+  resourceId          String?
+  changes             Json?     // Delta of changes
+  
+  ipAddress           String?
+  userAgent           String?
+
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model ModerationLog {
+  id                  String    @id @default(cuid())
+  generationId        String    @unique
+  generation          Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  status              String    // pending, approved, rejected
+  reason              String?
+  banned              Boolean   @default(false)
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
