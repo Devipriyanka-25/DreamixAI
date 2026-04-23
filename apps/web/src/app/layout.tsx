@@ -5,6 +5,8 @@
  * Sets up global styles, providers, and app wrapper
  */
 
+import '@/styles/globals.css';
+
 export default function RootLayout({
   children,
 }: {

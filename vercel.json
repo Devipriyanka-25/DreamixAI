@@ -1,0 +1,36 @@
+{
+  "buildCommand": "cd ../.. && pnpm build",
+  "outputDirectory": "apps/web/.next",
+  "devCommand": "cd ../.. && pnpm dev",
+  "framework": "nextjs",
+  "nodeVersion": "18.x",
+  "env": [
+    {
+      "key": "NEXT_PUBLIC_API_URL",
+      "description": "API endpoint URL"
+    },
+    {
+      "key": "NEXTAUTH_URL",
+      "description": "NextAuth URL for authentication"
+    },
+    {
+      "key": "NEXTAUTH_SECRET",
+      "description": "NextAuth secret key for signing",
+      "type": "secret"
+    },
+    {
+      "key": "DATABASE_URL",
+      "description": "PostgreSQL database URL",
+      "type": "secret"
+    },
+    {
+      "key": "REDIS_URL",
+      "description": "Redis URL for job queue",
+      "type": "secret"
+    }
+  ],
+  "regions": ["sfo1", "iad1", "lhr1", "syd1", "nrt1"],
+  "buildSettings": {
+    "commandForCI": "pnpm run build"
+  }
+}

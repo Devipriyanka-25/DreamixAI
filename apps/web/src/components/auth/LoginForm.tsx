@@ -26,19 +26,39 @@ export function LoginForm() {
     setError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    e.stopPropagation();
+    
+    if (!formData.email || !formData.password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
+      console.log('[Login] Attempting login with:', formData.email);
       const response = await axios.post('/api/auth/login', formData);
+      console.log('[Login] login successful:', response.data);
       
-      // Store user session (NextAuth handles this)
-      router.push('/dashboard');
+      // Store user in localStorage BEFORE redirect
+      if (response.data.data) {
+        const userData = response.data.data;
+        localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('isAuthenticated', 'true');
+        console.log('[Login] User stored in localStorage:', userData.email);
+      }
+      
+      // Redirect to callback page (which will handle the final redirect)
+      console.log('[Login] Redirecting to /auth/callback');
+      window.location.href = '/auth/callback';
+      
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Login failed');
-    } finally {
+      const errorMessage = err.response?.data?.error?.message || err.message || 'Login failed';
+      console.error('[Login] Error:', errorMessage);
+      setError(errorMessage);
       setIsLoading(false);
     }
   };
@@ -118,6 +138,9 @@ export function LoginForm() {
 
           <button
             type="submit"
+            onClick={(e) => {
+              console.log('[Login Button] Clicked!');
+            }}
             disabled={isLoading}
             className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >

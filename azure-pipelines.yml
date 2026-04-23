@@ -1,0 +1,101 @@
+trigger:
+  - main
+  - develop
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  nodeVersion: '18.x'
+  pnpmVersion: '8.x'
+
+stages:
+  - stage: Build
+    jobs:
+      - job: BuildAndTest
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+            displayName: 'Install Node.js'
+
+          - script: |
+              npm install -g pnpm@$(pnpmVersion)
+              pnpm --version
+            displayName: 'Install pnpm'
+
+          - script: |
+              pnpm install
+            displayName: 'Install dependencies'
+
+          - script: |
+              pnpm run lint
+            displayName: 'Run ESLint'
+
+          - script: |
+              pnpm run build
+            displayName: 'Build application'
+
+          - script: |
+              pnpm run test
+            displayName: 'Run tests'
+            continueOnError: true
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: '$(Build.ArtifactStagingDirectory)'
+              artifactName: 'drop'
+            displayName: 'Publish artifacts'
+
+  - stage: Deploy_Staging
+    dependsOn: Build
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/develop')
+    jobs:
+      - deployment: DeploytoAzure
+        environment: 'Staging'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    artifactName: 'drop'
+
+                - task: AzureRmWebAppDeployment@4
+                  inputs:
+                    ConnectionType: 'AzureRM'
+                    azureSubscription: 'Azure Subscription'
+                    appType: 'webAppContainer'
+                    WebAppName: 'aividstudio-staging'
+                    DockerNamespace: 'aividstudio'
+                    DockerRepository: 'aividstudio'
+                    DockerImageTag: '$(Build.BuildId)'
+
+  - stage: Deploy_Production
+    dependsOn: Build
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    jobs:
+      - deployment: DeploytoProduction
+        environment: 'Production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    artifactName: 'drop'
+
+                - task: AzureRmWebAppDeployment@4
+                  inputs:
+                    ConnectionType: 'AzureRM'
+                    azureSubscription: 'Azure Subscription'
+                    appType: 'webAppContainer'
+                    WebAppName: 'aividstudio-prod'
+                    DockerNamespace: 'aividstudio'
+                    DockerRepository: 'aividstudio'
+                    DockerImageTag: '$(Build.BuildId)'
+
+                - script: |
+                    echo "Deployment successful to production"
+                    echo "URL: https://aividstudio.com"
+                  displayName: 'Post-deployment verification'

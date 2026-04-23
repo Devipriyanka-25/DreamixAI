@@ -57,6 +57,8 @@ export const env = {
   // AI Providers
   openaiApiKey: process.env.OPENAI_API_KEY,
   stabilityAiApiKey: process.env.STABILITY_AI_API_KEY,
+  primaryVideoProvider: process.env.PRIMARY_VIDEO_PROVIDER || 'mock',
+  fallbackVideoProvider: process.env.FALLBACK_VIDEO_PROVIDER || 'mock',
 
   // URLs
   apiUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001',

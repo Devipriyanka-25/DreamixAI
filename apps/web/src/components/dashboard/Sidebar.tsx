@@ -11,7 +11,12 @@ export function Sidebar() {
 
   const menuItems = [
     { icon: '📊', label: 'Dashboard', href: '/dashboard' },
+    { icon: '🎬', label: 'Generate Video', href: '/dashboard/generate' },
+    { icon: '📋', label: 'My Jobs', href: '/dashboard/jobs' },
     { icon: '📹', label: 'History', href: '/dashboard/history' },
+    { icon: '🎨', label: 'Generate Image', href: '/dashboard/generate-image' },
+    { icon: '🎤', label: 'Generate Voice', href: '/dashboard/generate-voice' },
+    { icon: '📖', label: 'Storybooks', href: '/dashboard/storybooks' },
     { icon: '⚙️', label: 'Settings', href: '/dashboard/settings' },
     { icon: '👨‍💼', label: 'Admin', href: '/admin', role: 'admin' },
   ];
@@ -19,6 +24,10 @@ export function Sidebar() {
   const handleLogout = async () => {
     try {
       await axios.post('/api/auth/logout');
+      // Clear localStorage
+      localStorage.removeItem('user');
+      localStorage.removeItem('isAuthenticated');
+      console.log('[Logout] Cleared localStorage');
       router.push('/');
     } catch (error) {
       console.error('Logout failed');

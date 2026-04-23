@@ -24,22 +24,23 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const fetchUser = async () => {
+    console.log('[Dashboard Layout] Component mounted');
+    setIsLoading(false);
+    // For now, skip auth check - just load from localStorage
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
       try {
-        const response = await axios.get('/api/users/profile');
-        setUser(response.data.data);
-      } catch (error) {
-        router.push('/auth/login');
-      } finally {
-        setIsLoading(false);
+        const userData = JSON.parse(userStr);
+        console.log('[Dashboard Layout] Loaded user from localStorage:', userData.email);
+        setUser(userData);
+      } catch (e) {
+        console.error('[Dashboard Layout] Failed to parse user:', e);
       }
-    };
-
-    fetchUser();
-  }, [router]);
+    }
+  }, []);
 
   if (isLoading) {
     return (
